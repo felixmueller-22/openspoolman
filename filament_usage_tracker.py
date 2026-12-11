@@ -213,6 +213,9 @@ def extract_gcode_from_3mf(path: str, gcode_path: str | None) -> str | None:
 class FilamentUsageTracker:
   def __init__(self):
     self.active_model = None
+    self._job_start = None
+    self._job_name = None
+    self._job_used = {}
     self.ams_mapping = None
     self.spent_layers = set()
     self.using_ams = False
@@ -308,6 +311,9 @@ class FilamentUsageTracker:
     use_ams = bool(print_obj.get("use_ams", False))
     ams_mapping = print_obj.get("ams_mapping", []) if use_ams else None
     gcode_file_name = print_obj.get("param")
+    self._job_start = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    self._job_used = {}
+    self._job_name = (print_obj.get("subtask_name") or Path(str(gcode_file_name or "")).stem or "Unnamed")
     self._start_layer_tracking_for_model(
       model_path=model_path,
       gcode_file_name=gcode_file_name,
@@ -468,6 +474,7 @@ class FilamentUsageTracker:
       self._handle_layer_change(layer)
 
     self._flush_all_pending_usage()
+    self._write_job_record("FINISH")
     self._maybe_update_predicted_total()
     self._update_layer_tracking_progress()
     if self.print_id:
@@ -493,6 +500,7 @@ class FilamentUsageTracker:
 
     log("[filament-tracker] Print aborted, stopping tracking")
     self._flush_all_pending_usage()
+    self._write_job_record("FAILED" if status == LAYER_TRACKING_STATUS_FAILED else str(status))
     self._maybe_update_predicted_total()
     self._update_layer_tracking_progress()
     if self.print_id:
@@ -511,6 +519,29 @@ class FilamentUsageTracker:
     self.cumulative_length_used = {}
     self._reset_layer_tracking_state()
     clear_checkpoint()
+
+  def _write_job_record(self, end_state: str) -> None:
+    try:
+      if self._job_used:
+        import json, os
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        record = {
+          "start": self._job_start or now,
+          "done_at": now,
+          "name": self._job_name or "Unnamed",
+          "end": end_state,
+          "used": [{"spool": sid, "g": round(g, 2)} for sid, g in self._job_used.items()],
+        }
+        path = os.environ.get("JOBS_PATH", "/home/app/data/jobs.jsonl")
+        with open(path, "a", encoding="utf-8") as f:
+          f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        log(f"[filament-tracker] Job record written: {record}")
+    except Exception as e:
+      log(f"[filament-tracker] Could not write job record: {e}")
+    finally:
+      self._job_start = None
+      self._job_name = None
+      self._job_used = {}
 
   def _mm_to_grams(self, length_mm: float, diameter_mm: float, density_g_per_cm3: float) -> float:
     """
@@ -597,6 +628,9 @@ class FilamentUsageTracker:
       update_filament_spool(self.print_id, filament_key, spool_id)
       update_filament_grams_used(self.print_id, filament_key, grams_rounded, length_used=cumulative_length)
 
+    self._job_used[spool_id] = self._job_used.get(spool_id, 0.0) + usage_grams
+    if self._job_start is None:
+      self._job_start = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     self._filament_spool_id_map[filament] = spool_id
     self._spool_data_cache[spool_id] = spool_data
     return True
