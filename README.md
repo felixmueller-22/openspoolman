@@ -1,4 +1,18 @@
 # <img alt="logo" src="static/logo.png" height="36" /> OpenSpoolMan 
+
+> **This is a fork of [drndos/openspoolman](https://github.com/drndos/openspoolman)** with a few additions, mainly for the Bambu Lab P3C / AMS HT. All credit for OpenSpoolMan goes to the original authors.
+
+## What this fork adds
+
+- **P3C fix: missing AMS humidity/temperature** no longer breaks the AMS status.
+- **P3C fix: `CLEAR_ASSIGNMENT_ON_UNMAPPED_TAG`** (default `True`). Set it to `False` to stop OpenSpoolMan from resetting the AMS tray when it sees a Bambu spool whose tag is not assigned yet.
+- **Print job log:** every finished or aborted print is appended to `data/jobs.jsonl` (start, end, name, status, used spools and grams).
+- **Persistent data:** `compose.yaml` now mounts `./data` and `./logs`, so the print history database survives container rebuilds.
+- **Print cost history (optional):** a small web UI on port 8085 that shows filament cost, electricity cost, projects and CSV export. See [history/README.md](history/README.md).
+
+### Using the cost history
+
+The job log is written by the layer usage tracker, so set `AUTO_SPEND=True` and `TRACK_LAYER_USAGE=True` in `config.env`. The `cost-history` service starts together with the rest via `docker compose up -d --build`. Electricity price and printer power are set with `KWH_PRICE` and `PRINTER_WATTS` (or in the web UI). The UI has no login and can delete history entries, so keep it inside your local network.
 Use any filament like Bambu filaments while OpenSpoolMan automatically subtracts the estimated usage from the SpoolMan-managed spool records (see [AUTO SPEND](#auto-spend---automatic-filament-usage-based-on-slicer-estimate)). BambuLab filament is auto-tracked once it shows up in a tray; only third-party spools must be assigned manually through the UI.
 
 No need for cloud or additional hardware—NFC Tags are optional and you can rely solely on the web GUI. In SpoolMan you can generate QR-code stickers that link straight back to OpenSpoolMan so users can tap a label from their mobile device; change the base URL in SpoolMan settings to OpenSpoolMan before generating the sticker (see [SpoolMan stickers](#spoolman-stickers)).
