@@ -1,4 +1,23 @@
-# Fork-Notizen (fork/main)
+# Fork Notes (fork/main)
+
+## Fixes
+- **P3C AMS mapping:** Values 37–43 are now mapped to trays 0–6
+  (`filament_usage_tracker.py`). Previously, usage was attributed to the
+  wrong tray or to none at all.
+- **SD card prints:** The `print_id` is now passed to the tracker after the
+  print is created (commit `3456fe2`). Without it, filament usage for prints
+  started from the SD card was not recorded.
+
+## Known limitations
+- Older history entries were not corrected retroactively.
+- Neither fix has been verified with a real print yet (as of 2026-12-11).
+
+## Operations / migration (2026-12-11)
+- Removed the old Bambu-Spoolman bridge (containers, network, image, folder).
+- Archive: `~/bambu-spoolman-bridge.backup-2026-12-11.tar.gz`
+- Spoolman data before migration: `~/spoolman-data.backup-2026-12-11/` (49 spools)
+- Active compose file: `compose.yaml`. `docker-compose.yaml` is not used.
+- Delete the fallback backups after 1–2 weeks of stable operation.# Fork-Notizen (fork/main)
 
 ## Fixes
 - **P3C-AMS-Mapping:** Die Werte 37–43 werden auf die Trays 0–6 abgebildet
