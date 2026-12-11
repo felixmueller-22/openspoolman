@@ -277,6 +277,8 @@ def processMessage(data):
         PENDING_PRINT_METADATA["ams_mapping"] = [EXTERNAL_SPOOL_ID]
 
       PENDING_PRINT_METADATA["print_id"] = print_id
+      if TRACK_LAYER_USAGE:
+        FILAMENT_TRACKER.set_print_metadata(PENDING_PRINT_METADATA)
       PENDING_PRINT_METADATA["complete"] = True
 
       for id, filament in PENDING_PRINT_METADATA["filaments"].items():
