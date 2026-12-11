@@ -7,3 +7,21 @@ services:
       - ./logs:/home/app/logs
     ports:
       - "8000:8000"
+
+  cost-history:
+    image: python:3.12-slim
+    restart: unless-stopped
+    user: "1000:1000"
+    volumes:
+      - ./data:/app/data
+      - ./history/history_server.py:/app/history_server.py:ro
+    environment:
+      - JOBS_PATH=/app/data/jobs.jsonl
+      - SPOOLMAN_URL=${SPOOLMAN_URL:-http://host.docker.internal:7912/api/v1}
+      - KWH_PRICE=${KWH_PRICE:-0.30}
+      - PRINTER_WATTS=${PRINTER_WATTS:-120}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8085:8085"
+    command: ["python", "/app/history_server.py"]
