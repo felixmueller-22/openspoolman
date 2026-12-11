@@ -120,7 +120,15 @@ def download3mfFromFTP(filename, destFile):
             log("[ERROR] Giving up after max retries for transient FTP errors.")
             break
           if last_err_code == 9:
-            log("[DEBUG] Printer denied access to /cache path. Ensure external storage is setup to store print files in printer settings.")
+            if attempt < path_count:
+              log(f"[DEBUG] Access denied for {remote_path}, trying next path...")
+              try:
+                c.close()
+              except Exception:
+                pass
+              c = setupPycurlConnection(ftp_user, ftp_pass)
+              continue
+            log("[DEBUG] Printer denied access to all known paths. Ensure external storage is setup to store print files in printer settings.")
             return False
           log(f"[ERROR] Fatal cURL error {last_err_code}: {e}")
           return False
