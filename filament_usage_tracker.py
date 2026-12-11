@@ -805,6 +805,10 @@ class FilamentUsageTracker:
     if mapping_value == EXTERNAL_SPOOL_ID:
       return trayUid(EXTERNAL_SPOOL_AMS_ID, EXTERNAL_SPOOL_ID)
 
+    # P3C reports AMS tray slots as 37..43 (37 + slot index) in ams_mapping
+    if 37 <= mapping_value <= 43:
+      return trayUid(33, mapping_value - 37)
+
     ams_id = getAMSFromTray(mapping_value)
     tray_id = mapping_value - ams_id * 4
     return trayUid(ams_id, tray_id)
