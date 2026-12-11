@@ -258,6 +258,11 @@ def processMessage(data):
     
     if data["print"].get("command") == "project_file" and data["print"].get("url"):
       PENDING_PRINT_METADATA = getMetaDataFrom3mf(data["print"]["url"])
+      if not PENDING_PRINT_METADATA or "filaments" not in PENDING_PRINT_METADATA:
+        log("[WARNING] Could not read 3MF metadata, print is logged without filament tracking")
+        insert_print(PRINTER_STATE["print"].get("subtask_name") or "Unknown", "cloud", "")
+        PENDING_PRINT_METADATA = {}
+        return
       PENDING_PRINT_METADATA["print_type"] = PRINTER_STATE["print"].get("print_type")
       PENDING_PRINT_METADATA["task_id"] = PRINTER_STATE["print"].get("task_id")
       PENDING_PRINT_METADATA["subtask_id"] = PRINTER_STATE["print"].get("subtask_id")
