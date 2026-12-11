@@ -10,6 +10,26 @@
 - **Persistent data:** `compose.yaml` now mounts `./data` and `./logs`, so the print history database survives container rebuilds.
 - **Print cost history (optional):** a small web UI on port 8085 that shows filament cost, electricity cost, projects and CSV export. See [history/README.md](history/README.md).
 
+## Quick start
+
+Requirements: Docker with the compose plugin, a running [Spoolman](https://github.com/Donkie/Spoolman) instance, and your printer's IP, serial number and access code.
+
+```bash
+git clone [https://github.com/felixmueller-22/openspoolman.git](https://github.com/felixmueller-22/openspoolman.git)
+cd openspoolman
+cp config.env.template config.env
+nano config.env        # printer IP/ID/access code, SPOOLMAN_BASE_URL, AUTO_SPEND=True, TRACK_LAYER_USAGE=True
+mkdir -p data logs
+docker compose up -d --build
+```
+
+- OpenSpoolMan: `http://<host>:8000`
+- Cost history: `http://<host>:8085`
+
+If your Spoolman is not reachable on port `7912` of the same host, create a `.env` file next to `compose.yaml` containing `SPOOLMAN_URL=http://<host>:<port>/api/v1`. If your user ID is not 1000, run `sudo chown -R 1000:1000 data logs`.
+
+To update: `git pull && docker compose up -d --build`.
+
 ### Using the cost history
 
 The job log is written by the layer usage tracker, so set `AUTO_SPEND=True` and `TRACK_LAYER_USAGE=True` in `config.env`. The `cost-history` service starts together with the rest via `docker compose up -d --build`. Electricity price and printer power are set with `KWH_PRICE` and `PRINTER_WATTS` (or in the web UI). The UI has no login and can delete history entries, so keep it inside your local network.
